@@ -517,18 +517,49 @@ function openModal(docId = null) {
 
 function downloadPDF() {
   if (vaultData.length === 0) return alert('No passwords to download!');
-  const pdfBox = document.createElement('div');
-  pdfBox.style.padding = '20px';
-  let html = `<h2 style="text-align:center; margin-bottom:15px;">🔒 Password Vault Backup</h2><table style="width:100%; border-collapse:collapse;" border="1"><tr><th style="padding:8px;">Platform</th><th style="padding:8px;">User</th><th style="padding:8px;">Password</th></tr>`;
-  
-  vaultData.forEach(i => { 
-    html += `<tr><td style="padding:8px;">${escapeHTML(i.name || '')}</td><td style="padding:8px;">${escapeHTML(i.user || '')}</td><td style="padding:8px;">${escapeHTML(i.pass || '')}</td></tr>`; 
+
+  let htmlContent = `
+    <html>
+    <head>
+      <title>Vault Backup</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 20px; color: #111; }
+        h2 { text-align: center; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background-color: #f3f4f6; }
+      </style>
+    </head>
+    <body>
+      <h2>🔒 Password Vault Backup</h2>
+      <table>
+        <tr>
+          <th>Platform</th>
+          <th>User</th>
+          <th>Password</th>
+        </tr>`;
+
+  vaultData.forEach(i => {
+    htmlContent += `
+      <tr>
+        <td>${escapeHTML(i.name || '')}</td>
+        <td>${escapeHTML(i.user || '')}</td>
+        <td>${escapeHTML(i.pass || '')}</td>
+      </tr>`;
   });
+
+  htmlContent += `</table></body></html>`;
+
+  const printWin = window.open('', '_self');
+  printWin.document.write(htmlContent);
+  printWin.document.close();
   
-  html += `</table>`; 
-  pdfBox.innerHTML = html;
-  html2pdf().set({ margin: 10, filename: 'Vault_Backup.pdf' }).from(pdfBox).save();
+  setTimeout(() => {
+    printWin.print();
+    location.reload();
+  }, 500);
 }
+
 
     function copyText(txt, label) {
       if (!txt) return;
