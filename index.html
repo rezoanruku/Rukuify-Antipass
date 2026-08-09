@@ -517,49 +517,62 @@ function openModal(docId = null) {
 
     // Android APK Compatible PDF Generator
     function downloadPDF() {
-      if (vaultData.length === 0) return alert('No passwords to download!');
+  if (vaultData.length === 0) return alert('No passwords to download!');
 
-      let htmlContent = `
-        <html>
-        <head>
-          <title>Vault Backup</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 20px; color: #111; }
-            h2 { text-align: center; margin-bottom: 20px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
-            th { background-color: #f3f4f6; }
-          </style>
-        </head>
-        <body>
-          <h2>🔒 Password Vault Backup</h2>
-          <table>
-            <tr>
-              <th>Platform</th>
-              <th>User</th>
-              <th>Password</th>
-            </tr>`;
+  let htmlContent = `
+    <html>
+    <head>
+      <title>Vault Backup</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 20px; color: #111; }
+        h2 { text-align: center; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background-color: #f3f4f6; }
+      </style>
+    </head>
+    <body>
+      <h2>🔒 Password Vault Backup</h2>
+      <table>
+        <tr>
+          <th>Platform</th>
+          <th>User</th>
+          <th>Password</th>
+        </tr>`;
 
-      vaultData.forEach(i => {
-        htmlContent += `
-          <tr>
-            <td>${escapeHTML(i.name || '')}</td>
-            <td>${escapeHTML(i.user || '')}</td>
-            <td>${escapeHTML(i.pass || '')}</td>
-          </tr>`;
-      });
+  vaultData.forEach(i => {
+    htmlContent += `
+      <tr>
+        <td>${escapeHTML(i.name || '')}</td>
+        <td>${escapeHTML(i.user || '')}</td>
+        <td>${escapeHTML(i.pass || '')}</td>
+      </tr>`;
+  });
 
-      htmlContent += `</table></body></html>`;
+  htmlContent += `</table></body></html>`;
 
-      const printWin = window.open('', '_self');
-      printWin.document.write(htmlContent);
-      printWin.document.close();
-      
-      setTimeout(() => {
-        printWin.print();
-        location.reload();
-      }, 500);
-    }
+  // পেজ রিফ্রেশ ছাড়া প্রিন্ট করার ফিক্স
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(htmlContent);
+  doc.close();
+
+  setTimeout(() => {
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    document.body.removeChild(iframe); // কাজ শেষে iframe রিমুভ করে দেবে
+  }, 500);
+}
+
 
     function copyText(txt, label) {
       if (!txt) return;
