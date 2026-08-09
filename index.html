@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Rukuify Antipass</title>
+
+
+  <!-- FontAwesome 6.5.1 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- html2pdf Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Firebase Compatibility SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+    :root {
+      --green-grad: linear-gradient(135deg, #a3e635, #22c55e);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background: #f9fafb; color: #1f2937; min-height: 100vh; }
+
+    /* VIEW OVERRIDE FIX (এক সাথে সব স্ক্রিন আসা বন্ধ করার ফিক্স) */
+    .view-screen { 
+      display: none !important; 
+    }
+
+    .view-screen.active { 
+      display: block !important; 
+    }
+
+    .view-screen.center-container.active {
+      display: flex !important; 
+      justify-content: center; 
+      align-items: center; 
+      min-height: 100vh; 
+      padding: 20px;
+    }
+
+    /* Auth & PIN Box Styling */
+    .auth-box {
+      background: #ffffff; width: 100%; max-width: 380px; padding: 32px 24px; border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.06); text-align: center; border: 1px solid #f3f4f6;
+    }
+
+    .icon-circle {
+      width: 60px; height: 60px; background: #f0fdf4; color: #22c55e; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 16px auto;
+    }
+
+    input {
+      width: 100%; padding: 12px 14px; border: 1.5px solid #e5e7eb; border-radius: 12px;
+      margin-bottom: 12px; font-size: 0.9rem; outline: none;
+    }
+    input:focus { border-color: #22c55e; }
+
+    .btn-main {
+      width: 100%; padding: 12px; background: var(--green-grad); border: none; border-radius: 12px;
+      color: white; font-weight: 700; cursor: pointer; font-size: 0.95rem; margin-top: 5px;
+    }
+
+    .btn-alt {
+      width: 100%; padding: 10px; background: #f3f4f6; border: none; border-radius: 12px;
+      color: #374151; font-weight: 600; cursor: pointer; font-size: 0.85rem; margin-top: 8px;
+    }
+
+/* APK Safe Area Fixes */
+.header {
+  background: var(--green-grad); 
+  padding: 55px 20px 25px 20px; /* উপরে প্যাডিং বাড়ানো হয়েছে যেন স্ট্যাটাস বারে ঢুকে না যায় */
+  padding-top: max(55px, env(safe-area-inset-top)); /* ফোনের নচ/স্ট্যাটাস বার অটো-সেফটি */
+  text-align: center; 
+  color: white;
+  border-bottom-left-radius: 25px; 
+  border-bottom-right-radius: 25px; 
+  position: relative;
+}
+
+.fab-add { 
+  position: fixed; 
+  bottom: max(35px, env(safe-area-inset-bottom)); /* নিচের নেভিগেশন বার থেকে দূরত্ব রাখা হয়েছে */
+  right: 25px; 
+  width: 58px; 
+  height: 58px; 
+  background: var(--green-grad); 
+  border: none; 
+  border-radius: 50%; 
+  color: white; 
+  font-size: 22px; 
+  cursor: pointer; 
+  box-shadow: 0 10px 20px rgba(34, 197, 94, 0.3); 
+  z-index: 90; 
+}
+
+.btn-pdf { 
+  position: fixed; 
+  bottom: max(35px, env(safe-area-inset-bottom)); /* নিচের নেভিগেশন বার থেকে দূরত্ব রাখা হয়েছে */
+  left: 25px; 
+  background: #111827; 
+  color: #fff; 
+  border: none; 
+  padding: 12px 20px; 
+  border-radius: 30px; 
+  font-weight: 600; 
+  font-size: 0.85rem; 
+  cursor: pointer; 
+  display: flex; 
+  align-items: center; 
+  gap: 8px; 
+  z-index: 90; 
+}
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); z-index: 100; justify-content: center; align-items: center; }
+    .modal { background: white; padding: 25px; border-radius: 20px; width: 90%; max-width: 400px; }
+    .icon-selector { display: flex; gap: 10px; margin: 15px 0; overflow-x: auto; padding-bottom: 8px; }
+    .icon-opt { padding: 10px 14px; border: 1px solid #e5e7eb; border-radius: 12px; cursor: pointer; font-size: 20px; background: #fff; }
+    .icon-opt.active { border-color: #22c55e; background: #f0fdf4; }
+
+    .toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 20px; border-radius: 30px; font-size: 0.85rem; display: none; z-index: 200; }
+
+    /* Brand Colors */
+    .clr-fb { color: #1877F2; } .clr-insta { color: #E1306C; } .clr-yt { color: #FF0000; }
+    .clr-tw { color: #000000; } .clr-disc { color: #5865F2; } .clr-tel { color: #0088cc; }
+    .clr-gmail { color: #EA4335; } .clr-linkedin { color: #0A66C2; } .clr-github { color: #181717; }
+    .clr-tiktok { color: #000000; } .clr-binance { color: #F0B90B; } .clr-bitget { color: #00F0FF; }
+    .clr-bybit { color: #F7A600; } .clr-mexc { color: #16B979; } .clr-lbank { color: #E50300; } .clr-bitmart { color: #0066FF; }
+  </style>
+</head>
+<body>
+
+  <!-- VIEW 1: AUTHENTICATION -->
+  <div id="authView" class="view-screen center-container active">
+    <div class="auth-box">
+      <div class="icon-circle"><i class="fa-solid fa-user-shield"></i></div>
+      <h2 style="margin-bottom:6px;">Rukuify Antipass</h2>
+      <p style="color:#6b7280; font-size:0.85rem; margin-bottom:20px;">লগইন বা রেজিস্টার করুন</p>
+      
+      <input type="email" id="authEmail" placeholder="Email Address">
+      <input type="password" id="authPassword" placeholder="Password (Min 6 digits)">
+      
+      <button class="btn-main" onclick="handleAuth('login')">Login</button>
+      <button class="btn-alt" onclick="handleAuth('signup')">Create Account</button>
+    </div>
+  </div>
+
+  <!-- VIEW 2: QUICK PIN UNLOCK -->
+  <div id="pinView" class="view-screen center-container">
+    <div class="auth-box">
+      <div class="icon-circle"><i class="fa-solid fa-lock"></i></div>
+      <h2 id="pinTitle">Unlock App</h2>
+      <p id="pinSub" style="color:#6b7280; font-size:0.85rem; margin-bottom:20px;">৪ ডিজিটের পিন দিন</p>
+      
+      <input type="password" id="pinInput" placeholder="••••" maxlength="4" inputmode="numeric" style="text-align:center; font-size:22px; letter-spacing:8px;" onkeyup="if(event.key==='Enter') submitPin()">
+      <button class="btn-main" onclick="submitPin()">Enter Vault</button>
+      <button class="btn-alt" style="color:#ef4444;" onclick="logout()">Logout Account</button>
+    </div>
+  </div>
+
+  <!-- VIEW 3: MAIN VAULT DASHBOARD -->
+  <div id="vaultView" class="view-screen">
+    <header class="header">
+      <h1>Rukuify Antipass</h1>
+      <p id="userDisplay">Personal Password Manager</p>
+    </header>
+
+    <div class="vault-grid" id="vaultGrid"></div>
+
+    <button class="btn-pdf" onclick="downloadPDF()"><i class="fa-solid fa-file-pdf" style="color:#ef4444;"></i> PDF Download</button>
+    <button class="fab-add" onclick="openModal()"><i class="fa-solid fa-plus"></i></button>
+  </div>
+
+  <!-- MODAL FOR ADD/EDIT -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h3 id="modalTitle">Add Password</h3>
+      
+      <div class="icon-selector" id="iconSelector">
+        <div class="icon-opt active" onclick="selectIcon(this, 'fa-brands fa-facebook', 'clr-fb')"><i class="fa-brands fa-facebook clr-fb"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-instagram', 'clr-insta')"><i class="fa-brands fa-instagram clr-insta"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-youtube', 'clr-yt')"><i class="fa-brands fa-youtube clr-yt"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-x-twitter', 'clr-tw')"><i class="fa-brands fa-x-twitter clr-tw"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-discord', 'clr-disc')"><i class="fa-brands fa-discord clr-disc"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-telegram', 'clr-tel')"><i class="fa-brands fa-telegram clr-tel"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-solid fa-envelope', 'clr-gmail')"><i class="fa-solid fa-envelope clr-gmail"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-linkedin', 'clr-linkedin')"><i class="fa-brands fa-linkedin clr-linkedin"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-github', 'clr-github')"><i class="fa-brands fa-github clr-github"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-brands fa-tiktok', 'clr-tiktok')"><i class="fa-brands fa-tiktok clr-tiktok"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-solid fa-coins', 'clr-binance')"><i class="fa-solid fa-coins clr-binance"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-solid fa-chart-line', 'clr-bitget')"><i class="fa-solid fa-chart-line clr-bitget"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-solid fa-arrow-trend-up', 'clr-bybit')"><i class="fa-solid fa-arrow-trend-up clr-bybit"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-solid fa-wallet', 'clr-mexc')"><i class="fa-solid fa-wallet clr-mexc"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-solid fa-building-columns', 'clr-lbank')"><i class="fa-solid fa-building-columns clr-lbank"></i></div>
+        <div class="icon-opt" onclick="selectIcon(this, 'fa-solid fa-vault', 'clr-bitmart')"><i class="fa-solid fa-vault clr-bitmart"></i></div>
+      </div>
+
+      <input type="text" id="siteName" placeholder="Website / App Name">
+      <input type="text" id="userName" placeholder="Username / Email">
+      <input type="text" id="sitePass" placeholder="Password">
+
+      <button class="btn-main" onclick="saveToFirestore()">Save</button>
+      <button onclick="closeModal()" style="width:100%; border:none; background:none; margin-top:10px; color:#6b7280; cursor:pointer;">Cancel</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Action Successful!</div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyD2-nKBM2Wfftrm47WvbekoQznmaXC2Gn0",
+      authDomain: "rukuify-antipass.firebaseapp.com",
+      projectId: "rukuify-antipass",
+      storageBucket: "rukuify-antipass.firebasestorage.app",
+      messagingSenderId: "267243040818",
+      appId: "1:267243040818:web:6b5995a6babce205900c2b",
+      measurementId: "G-D40R3MRNQG"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // নতুন ক্যাশ সেটিংস (ওয়ার্নিং আসবে না)
+db.settings({
+  cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED
+});
+
+
+    let currentUser = null;
+    let vaultData = [];
+    let editingDocId = null;
+    let selectedIcon = 'fa-brands fa-facebook';
+    let selectedColor = 'clr-fb';
+
+    function showView(viewId) {
+      document.querySelectorAll('.view-screen').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+    }
+
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('userDisplay').innerText = user.email;
+        checkPinSetup();
+      } else {
+        currentUser = null;
+        showView('authView');
+      }
+    });
+
+    function handleAuth(type) {
+      const email = document.getElementById('authEmail').value.trim();
+      const pass = document.getElementById('authPassword').value.trim();
+      
+      if (!email || !pass) {
+        alert("ইমেইল এবং পাসওয়ার্ড দুটিই দিন!");
+        return;
+      }
+
+      if (pass.length < 6) {
+        alert("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে!");
+        return;
+      }
+
+      if (type === 'login') {
+        auth.signInWithEmailAndPassword(email, pass)
+          .then(() => alert("লগইন সফল হয়েছে!"))
+          .catch(e => {
+            console.error(e);
+            alert("Login Error: " + e.message);
+          });
+      } else {
+        auth.createUserWithEmailAndPassword(email, pass)
+          .then(() => alert("অ্যাকাউন্ট তৈরি সফল হয়েছে! এখন পিন সেট করুন।"))
+          .catch(e => {
+            console.error(e);
+            alert("Signup Error: " + e.message);
+          });
+      }
+    }
+
+    function checkPinSetup() {
+      const userPin = localStorage.getItem('userPin_' + currentUser.uid);
+      if (!userPin) {
+        document.getElementById('pinTitle').innerText = "Set Quick PIN";
+        document.getElementById('pinSub').innerText = "নতুন ৪ ডিজিটের পিন সেভ করুন";
+      } else {
+        document.getElementById('pinTitle').innerText = "Unlock App";
+        document.getElementById('pinSub').innerText = "আপনার পিন দিয়ে এপস আনলক করুন";
+      }
+      showView('pinView');
+    }
+
+    function submitPin() {
+      const inputPin = document.getElementById('pinInput').value.trim();
+      if (inputPin.length !== 4) return alert("Enter 4-digit PIN!");
+
+      const userPin = localStorage.getItem('userPin_' + currentUser.uid);
+      if (!userPin) {
+        localStorage.setItem('userPin_' + currentUser.uid, inputPin);
+        showToast("PIN Saved!");
+        loadVault();
+      } else if (userPin === inputPin) {
+        document.getElementById('pinInput').value = '';
+        loadVault();
+      } else {
+        alert("Wrong PIN!");
+        document.getElementById('pinInput').value = '';
+      }
+    }
+
+    function loadVault() {
+      showView('vaultView');
+      db.collection('users').doc(currentUser.uid).collection('passwords')
+        .orderBy('createdAt', 'desc')
+        .onSnapshot(snapshot => {
+          vaultData = [];
+          snapshot.forEach(doc => vaultData.push({ id: doc.id, ...doc.data() }));
+          renderGrid();
+        }, error => {
+          alert("Database Error: " + error.message);
+        });
+    }
+
+    // ঠিক ওই ফাঁকা জায়গায় এই নতুন কোডটুকু বসিয়ে দিন:
+function renderGrid() {
+  const container = document.getElementById('vaultGrid');
+  container.innerHTML = '';
+  if (vaultData.length === 0) {
+    container.innerHTML = '<p style="text-align:center; color:#9ca3af; grid-column: 1/-1; padding: 20px;">No saved passwords.</p>';
+    return;
+  }
+
+  vaultData.forEach(item => {
+    const safeName = escapeHTML(item.name || '');
+    const safeUser = escapeHTML(item.user || '');
+    const safePass = escapeHTML(item.pass || '');
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-left">
+        <div class="icon-box"><i class="${item.icon} ${item.color}"></i></div>
+        <div class="info">
+          <h3>${safeName}</h3>
+          <p class="btn-copy-user">${safeUser || 'N/A'} <i class="fa-regular fa-copy" style="font-size:11px;"></i></p>
+          <div class="pass btn-copy-pass">${safePass} <i class="fa-regular fa-copy" style="font-size:11px;"></i></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-act btn-copy-pass-action"><i class="fa-regular fa-copy"></i></button>
+        <button class="btn-act btn-edit"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn-act delete"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    `;
+
+    card.querySelector('.btn-copy-user').onclick = () => copyText(item.user, 'Username');
+    card.querySelectorAll('.btn-copy-pass, .btn-copy-pass-action').forEach(el => {
+      el.onclick = () => copyText(item.pass, 'Password');
+    });
+    card.querySelector('.btn-edit').onclick = () => openModal(item.id);
+    card.querySelector('.delete').onclick = () => deleteItem(item.id);
+
+    container.appendChild(card);
+  });
+}
+
+function escapeHTML(str) {
+  return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+}
+
+    // এই নতুন কোডটি বসিয়ে দিন:
+function saveToFirestore() {
+  const name = document.getElementById('siteName').value.trim();
+  const user = document.getElementById('userName').value.trim();
+  const pass = document.getElementById('sitePass').value.trim();
+  if (!name || !pass) return alert("Name and password required!");
+
+  const ref = db.collection('users').doc(currentUser.uid).collection('passwords');
+
+  if (editingDocId) {
+    // এডিট করার সময় createdAt বাদ দিয়ে শুধু তথ্য আপডেট হবে
+    ref.doc(editingDocId).update({
+      name: name,
+      user: user,
+      pass: pass,
+      icon: selectedIcon,
+      color: selectedColor,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(() => closeModal()).catch(e => alert("Save Error: " + e.message));
+  } else {
+    // একদম নতুন কিছু সেভ করার সময় createdAt যোগ হবে
+    ref.add({
+      name: name,
+      user: user,
+      pass: pass,
+      icon: selectedIcon,
+      color: selectedColor,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(() => closeModal()).catch(e => alert("Save Error: " + e.message));
+  }
+}
+
+    function deleteItem(docId) {
+      if (confirm('মুছে ফেলতে চান?')) {
+        db.collection('users').doc(currentUser.uid).collection('passwords').doc(docId).delete().catch(e => alert("Delete Error: " + e.message));
+      }
+    }
+
+    function selectIcon(el, icon, color) {
+      selectedIcon = icon; selectedColor = color;
+      document.querySelectorAll('.icon-opt').forEach(opt => opt.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+// ঠিক ওই জায়গায় এই আপডেট করা কোডটি বসিয়ে দিন:
+function openModal(docId = null) {
+  editingDocId = docId;
+  
+  // সব আইকন থেকে active ক্লাস সরিয়ে ফেলা
+  document.querySelectorAll('.icon-opt').forEach(opt => opt.classList.remove('active'));
+
+  if (docId) {
+    const item = vaultData.find(i => i.id === docId);
+    document.getElementById('siteName').value = item.name;
+    document.getElementById('userName').value = item.user;
+    document.getElementById('sitePass').value = item.pass;
+    document.getElementById('modalTitle').innerText = "Edit Password";
+    selectedIcon = item.icon; 
+    selectedColor = item.color;
+
+    // সেভ থাকা আইকনটি খুঁজে বের করে সিলেক্টেড (সবুজ) দেখানো
+    const activeOpt = Array.from(document.querySelectorAll('.icon-opt')).find(
+      opt => opt.getAttribute('onclick')?.includes(item.icon)
+    );
+    if (activeOpt) activeOpt.classList.add('active');
+
+  } else {
+    document.getElementById('siteName').value = '';
+    document.getElementById('userName').value = '';
+    document.getElementById('sitePass').value = '';
+    document.getElementById('modalTitle').innerText = "Add Password";
+    
+    // নতুন যোগ করার সময় প্রথম আইকন (Facebook) ডিফল্ট হিসেবে সেট করা
+    selectedIcon = 'fa-brands fa-facebook';
+    selectedColor = 'clr-fb';
+    const firstIcon = document.querySelector('.icon-opt');
+    if (firstIcon) firstIcon.classList.add('active');
+  }
+  
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+
+    function closeModal() { document.getElementById('modalOverlay').style.display = 'none'; }
+
+
+function downloadPDF() {
+  if (vaultData.length === 0) return alert('No passwords to download!');
+  const pdfBox = document.createElement('div');
+  pdfBox.style.padding = '20px';
+  let html = `<h2 style="text-align:center; margin-bottom:15px;">🔒 Password Vault Backup</h2><table style="width:100%; border-collapse:collapse;" border="1"><tr><th style="padding:8px;">Platform</th><th style="padding:8px;">User</th><th style="padding:8px;">Password</th></tr>`;
+  
+  vaultData.forEach(i => { 
+    html += `<tr><td style="padding:8px;">${escapeHTML(i.name || '')}</td><td style="padding:8px;">${escapeHTML(i.user || '')}</td><td style="padding:8px;">${escapeHTML(i.pass || '')}</td></tr>`; 
+  });
+  
+  html += `</table>`; 
+  pdfBox.innerHTML = html;
+  html2pdf().set({ margin: 10, filename: 'Vault_Backup.pdf' }).from(pdfBox).save();
+}
+
+    function copyText(txt, label) {
+      if (!txt) return;
+      navigator.clipboard.writeText(txt);
+      showToast(`${label} Copied!`);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2000);
+    }
+
+    function logout() { auth.signOut(); }
+  </script>
+</body>
+</html>
