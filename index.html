@@ -130,6 +130,63 @@
     .clr-gmail { color: #EA4335; } .clr-linkedin { color: #0A66C2; } .clr-github { color: #181717; }
     .clr-tiktok { color: #000000; } .clr-binance { color: #F0B90B; } .clr-bitget { color: #00F0FF; }
     .clr-bybit { color: #F7A600; } .clr-mexc { color: #16B979; } .clr-lbank { color: #E50300; } .clr-bitmart { color: #0066FF; }
+/* Vault Grid & Card Styling */
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  padding: 20px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+  border: 1px solid #f3f4f6;
+}
+
+.card-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon-box {
+  width: 45px;
+  height: 45px;
+  background: #f9fafb;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.info h3 { font-size: 0.95rem; font-weight: 600; color: #111827; }
+.info p { font-size: 0.8rem; color: #6b7280; cursor: pointer; }
+.info .pass { font-size: 0.8rem; color: #10b981; font-weight: 600; cursor: pointer; }
+
+.actions { display: flex; gap: 6px; }
+.btn-act {
+  background: #f3f4f6;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #4b5563;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-act.delete { color: #ef4444; background: #fee2e2; }
+
   </style>
 </head>
 <body>
